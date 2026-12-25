@@ -15,11 +15,14 @@ export async function ready(page: Page, url = "/") {
 export const screenOf = (page: Page, p: [number, number, number]) => page.evaluate((p) => (window as unknown as { __forge: { project: (p: number[]) => [number, number] | null } }).__forge.project(p), p);
 export const liveBound = (page: Page, id: string) => page.evaluate((id) => (window as unknown as { __forge: { live: { bound: Map<string, Record<string, number>> } } }).__forge.live.bound.get(id) ?? null, id);
 export async function dropAsset(page: Page, label: string, at: [number, number, number]) {
+  // selecting the previous asset flies the camera to it: aim only once it has stopped, or the drop lands somewhere else
+  await cameraStill(page);
   const pt = await screenOf(page, at);
   if (!pt) throw new Error("drop point off screen");
   await page.locator(`.lib-grid button`, { hasText: label }).dragTo(page.locator(".twin canvas"), { targetPosition: { x: pt[0], y: pt[1] } });
 }
-/** Wait until the camera has stopped moving (a fixed world point projects to the same pixel twice in a row). */
+/** Wait until the camera has stopped moving (a fixed world point projects to the same pixel twice in a row, with frames drawn
+ * in between: on a slow runner 150 ms can pass without a frame, and the camera only moves on a frame). */
 export async function cameraStill(page: Page) {
   let last = "";
   for (let i = 0; i < 60; i++) {
@@ -27,6 +30,7 @@ export async function cameraStill(page: Page) {
     if (p === last) return;
     last = p;
     await page.waitForTimeout(150);
+    await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
   }
 }
 /** World position of an asset's out-port (from the scene in the page). */
