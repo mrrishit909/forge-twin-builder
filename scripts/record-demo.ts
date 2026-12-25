@@ -17,7 +17,7 @@ async function caption(p: Page, text: string, ms = 3500) {
   }, text);
   await wait(ms);
 }
-type W = { __forge: { state: () => Record<string, unknown> & { scenes: Record<string, { assets: { id: string; type: string; transform: { position: number[] } }[] }>; active: string; selected: string }; project: (p: number[]) => [number, number] | null } };
+type W = { __forge: { state: () => Record<string, unknown> & { load: { status: string }; scenes: Record<string, { assets: { id: string; type: string; transform: { position: number[] } }[] }>; active: string; selected: string }; project: (p: number[]) => [number, number] | null } };
 const st = () => page.evaluate(() => (window as unknown as W).__forge.state() as unknown as { selected: string; active: string; scenes: Record<string, { assets: { id: string; type: string; transform: { position: number[] } }[] }> });
 const screenOf = (p: [number, number, number]) => page.evaluate((p) => (window as unknown as W).__forge.project(p), p);
 async function still() { let last = ""; for (let i = 0; i < 40; i++) { const s = JSON.stringify(await screenOf([0, 0, 0])); if (s === last) return; last = s; await wait(120); } }
