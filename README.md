@@ -121,6 +121,8 @@ flowchart LR
 | Playwright (9 journeys, plus the section 17 walk again against Docker) | section 17 end to end with a second tab and a deep-link reload; reduced motion; keyboard-only editing; broker outage and recovery; telemetry storm; bearing fault alarm; GPU context loss and recovery; 2,000-asset campus (3 draw calls); visual baselines of the assembled line, the flow chapter and the editor |
 | Coverage (domain + motion) | 98% of statements, 100% of lines (threshold 85%) |
 
+The visual baselines are macOS renders, so `tests/e2e/visual.spec.ts` runs on macOS only and skips on Linux CI, where other system fonts and software WebGL change a few percent of the pixels.
+
 ## Performance and observability
 
 - **Browser, real GPU** (headless Chrome with Metal, during the recording): 60 FPS, p95 frame 18.0 ms, 42 draw calls for the
