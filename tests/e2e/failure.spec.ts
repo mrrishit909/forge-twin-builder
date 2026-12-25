@@ -2,6 +2,9 @@
 // the GPU context is lost.
 import { expect, test } from "@playwright/test";
 import { ready, state } from "./helpers.ts";
+// Chrome on the Linux CI runner sometimes crashes the tab ("This page couldn't load") right after a WebGL context is
+// lost on purpose; the app's own handler only flips a flag. On CI these tests get two retries and must still pass.
+test.describe.configure({ retries: process.env.CI ? 2 : 0 });
 
 async function connectM2(page: import("@playwright/test").Page) {
   await ready(page, "/?enter=1");
