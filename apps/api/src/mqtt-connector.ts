@@ -21,26 +21,31 @@ export class MqttConnector implements Connector {
       this.client = c;
       let settled = false;
       const done = () => { if (!settled) { settled = true; resolve(); } };
-      c.on("connect", () => {
+      const onConnect = () => {
         this.attempts = 0;
         for (const s of this.subs) c.subscribe(s.filter);
         this.set("connected"); done();
-      });
-      c.on("message", (topic, payload) => {
+      };
+      const onMessage = (topic: string, payload: Buffer) => {
         let r: Reading;
         try { r = JSON.parse(payload.toString()); } catch { return; }
         for (const s of this.subs) if (topicMatches(s.filter, topic)) s.cb(r);
-      });
+      };
+      const onClose = () => lost("connection lost");
+      const onError = (e: Error) => lost(e.message);
       const lost = (why: string) => {
         if (this.state === "closed" || this.state === "backoff") return;
-        c.removeAllListeners(); c.end(true);
+        // drop only our own listeners: mqtt.js's own "close" listener clears its connack timer, and removing it let a refused
+        // attempt throw an uncaught "connack timeout" 2 s later; the dead client may still report errors while it shuts down
+        c.off("connect", onConnect).off("message", onMessage).off("close", onClose).off("error", onError);
+        c.on("error", () => {});
+        c.end(true);
         const ms = backoffMs(this.attempts++, Math.random);
         this.set("backoff", `${why}; retry ${this.attempts} in ${ms} ms`);
         this.timer = setTimeout(() => { if (this.state === "backoff") void this.connect(); }, ms);
         done();
       };
-      c.on("close", () => lost("connection lost"));
-      c.on("error", (e) => lost(e.message));
+      c.on("connect", onConnect).on("message", onMessage).on("close", onClose).on("error", onError);
     });
   }
   subscribe(filter: string, cb: (r: Reading) => void) {
